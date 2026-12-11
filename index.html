@@ -4,46 +4,120 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Transport – Zamówienia</title>
+  <title>ZAMÓWIENIA-TRANSPORTY</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+  <!-- EKRAN LOGOWANIA -->
   <section id="loginScreen" class="login-screen">
     <div class="login-box">
-      <h1>TRANSPORT</h1>
-      <p>Zaloguj się do panelu zamówień</p>
-      <form id="loginForm">
-        <label for="email">E-mail</label>
-        <input id="email" type="email" required placeholder="Adres e-mail">
-        <label for="password">Hasło</label>
-        <input id="password" type="password" required placeholder="Hasło">
-        <button type="submit" id="loginButton">Zaloguj się</button>
-        <p id="loginMessage" class="message"></p>
-      </form>
+
+      <h1>ZAMÓWIENIA-TRANSPORTY</h1>
+      <h2>Krystian Hil</h2>
+      <p>Panel podglądu zamówień transportowych</p>
+
+      <!-- ODWIEDZAJĄCY -->
+      <div class="visitor-login-panel">
+        <h3>Podgląd zamówień</h3>
+        <p>Wpisz swoją nazwę lub e-mail, aby wejść do panelu. Hasło nie jest wymagane.</p>
+
+        <form id="visitorForm">
+          <label for="visitorName">Nazwa lub e-mail</label>
+          <input
+            type="text"
+            id="visitorName"
+            placeholder="Wpisz nazwę lub e-mail"
+            maxlength="100"
+            required
+          >
+          <button type="submit" id="visitorButton">
+            Wejdź do panelu
+          </button>
+          <div id="visitorMessage" class="message"></div>
+        </form>
+      </div>
+
+      <!-- ADMINISTRATOR -->
+      <details class="admin-login-details">
+        <summary>Logowanie administratora</summary>
+
+        <form id="loginForm">
+          <label for="email">E-mail administratora</label>
+          <input
+            type="email"
+            id="email"
+            placeholder="Adres e-mail"
+            required
+          >
+
+          <label for="password">Hasło</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="Hasło"
+            required
+          >
+
+          <button type="submit" id="loginButton">
+            Zaloguj się
+          </button>
+
+          <div id="loginMessage" class="message"></div>
+        </form>
+      </details>
+
     </div>
   </section>
 
+  <!-- GŁÓWNA APLIKACJA -->
   <div id="appScreen" class="app hidden">
+
+    <!-- MENU BOCZNE -->
     <aside class="sidebar">
+
       <div class="brand">
-        <h2>TRANSPORT</h2>
-        <span>Panel zamówień</span>
+        <h2>ZAMÓWIENIA-TRANSPORTY</h2>
+        <strong>Krystian Hil</strong>
+        <span>Panel podglądu zamówień transportowych</span>
       </div>
 
       <nav>
-        <button class="nav-button active" data-page="dashboard">Panel główny</button>
-        <button class="nav-button" data-page="orders">Wszystkie zamówienia</button>
-        <button class="nav-button" data-page="day">Podsumowanie dnia</button>
-        <button class="nav-button" data-page="month">Podsumowanie miesiąca</button>
-        <button class="nav-button" data-page="year">Podsumowanie roku</button>
-        <button class="nav-button admin-only hidden" data-page="activity">Aktywność użytkowników</button>
+        <button class="nav-button active" data-page="dashboard">
+          Panel główny
+        </button>
+
+        <button class="nav-button" data-page="orders">
+          Zamówienia
+        </button>
+
+        <button class="nav-button" data-page="day">
+          Podsumowanie dnia
+        </button>
+
+        <button class="nav-button" data-page="month">
+          Podsumowanie miesiąca
+        </button>
+
+        <button class="nav-button" data-page="year">
+          Podsumowanie roku
+        </button>
+
+        <button class="nav-button admin-only hidden" data-page="activity">
+          Aktywność użytkowników
+        </button>
       </nav>
 
-      <button id="logoutButton" class="logout-button">Wyloguj się</button>
+      <button id="logoutButton" class="logout-button">
+        Wyloguj się
+      </button>
+
     </aside>
 
+    <!-- GŁÓWNA TREŚĆ -->
     <main class="main-content">
+
+      <!-- GÓRNY PASEK -->
       <header class="topbar">
         <div>
           <h1 id="pageTitle">Panel główny</h1>
@@ -51,223 +125,465 @@
         </div>
 
         <div class="user-info">
-          <div class="user-avatar"><span id="userInitial">U</span></div>
+          <div id="userInitial" class="user-avatar">U</div>
+
           <div class="user-details">
             <strong id="loggedUser">Użytkownik</strong>
-            <span id="userRole">Podgląd</span>
+            <span id="userRole">Tryb podglądu</span>
           </div>
         </div>
       </header>
 
+      <!-- ================================= -->
+      <!-- PANEL GŁÓWNY -->
+      <!-- ================================= -->
+
       <section id="page-dashboard" class="page active">
+
         <div class="stats-grid">
-          <div class="stat-card"><span>Wszystkie zamówienia</span><strong id="totalOrders">0</strong></div>
-          <div class="stat-card"><span>Transport</span><strong id="totalTransport">0,00 zł</strong></div>
-          <div class="stat-card"><span>Wniesienia</span><strong id="totalCarrying">0,00 zł</strong></div>
-          <div class="stat-card"><span>Łączna kwota</span><strong id="totalAmount">0,00 zł</strong></div>
+
+          <div class="stat-card">
+            <span>Liczba zamówień</span>
+            <strong id="totalOrders">0</strong>
+          </div>
+
+          <div class="stat-card">
+            <span>Kwota transportów</span>
+            <strong id="totalTransport">0,00 zł</strong>
+          </div>
+
+          <div class="stat-card">
+            <span>Kwota wniesień</span>
+            <strong id="totalCarrying">0,00 zł</strong>
+          </div>
+
+          <div class="stat-card">
+            <span>Łączna kwota</span>
+            <strong id="totalAmount">0,00 zł</strong>
+          </div>
+
         </div>
 
-        <div class="panel admin-only" id="adminFormPanel">
+        <!-- FORMULARZ ADMINISTRATORA -->
+        <section id="adminFormPanel" class="panel admin-only hidden">
+
           <h2 id="formTitle">Dodaj nowe zamówienie</h2>
+
           <form id="orderForm">
+
             <input type="hidden" id="editId">
 
             <div class="form-grid">
+
               <div class="field">
                 <label for="numerZamowienia">Numer zamówienia</label>
-                <input id="numerZamowienia" type="text" required placeholder="np. 123456">
-              </div>
-
-              <div class="field">
-                <label for="ulica">Ulica i numer</label>
-                <input id="ulica" type="text" required placeholder="np. Długa 15/3">
-              </div>
-
-              <div class="field">
-                <label for="miasto">Miasto</label>
-                <input id="miasto" type="text" required placeholder="np. Warszawa">
-              </div>
-
-              <div class="field">
-                <label for="kwotaTransportu">Kwota transportu (zł)</label>
-                <input id="kwotaTransportu" type="number" min="0" step="0.01" value="0" required>
-              </div>
-
-              <div class="field">
-                <label for="kwotaWniesienia">Kwota wniesienia (zł)</label>
-                <input id="kwotaWniesienia" type="number" min="0" step="0.01" value="0" required>
+                <input
+                  type="text"
+                  id="numerZamowienia"
+                  placeholder="Numer zamówienia"
+                  required
+                >
               </div>
 
               <div class="field">
                 <label for="dataRealizacji">Data realizacji</label>
-                <input id="dataRealizacji" type="date" required>
+                <input
+                  type="date"
+                  id="dataRealizacji"
+                  required
+                >
+              </div>
+
+              <div class="field">
+                <label for="ulica">Ulica i numer</label>
+                <input
+                  type="text"
+                  id="ulica"
+                  placeholder="Ulica i numer"
+                  required
+                >
+              </div>
+
+              <div class="field">
+                <label for="miasto">Miasto</label>
+                <input
+                  type="text"
+                  id="miasto"
+                  placeholder="Miasto"
+                  required
+                >
+              </div>
+
+              <div class="field">
+                <label for="kwotaTransportu">Kwota transportu (zł)</label>
+                <input
+                  type="number"
+                  id="kwotaTransportu"
+                  min="0"
+                  step="0.01"
+                  value="0"
+                  required
+                >
+              </div>
+
+              <div class="field">
+                <label for="kwotaWniesienia">Kwota wniesienia (zł)</label>
+                <input
+                  type="number"
+                  id="kwotaWniesienia"
+                  min="0"
+                  step="0.01"
+                  value="0"
+                  required
+                >
               </div>
 
               <div class="field full-width">
                 <label>Osoby wykonujące wniesienie (maksymalnie 6)</label>
+
                 <div class="people-grid">
-                  <input id="osoba1" type="text" maxlength="80" placeholder="Osoba 1">
-                  <input id="osoba2" type="text" maxlength="80" placeholder="Osoba 2">
-                  <input id="osoba3" type="text" maxlength="80" placeholder="Osoba 3">
-                  <input id="osoba4" type="text" maxlength="80" placeholder="Osoba 4">
-                  <input id="osoba5" type="text" maxlength="80" placeholder="Osoba 5">
-                  <input id="osoba6" type="text" maxlength="80" placeholder="Osoba 6">
+                  <input type="text" id="osoba1" placeholder="Osoba 1">
+                  <input type="text" id="osoba2" placeholder="Osoba 2">
+                  <input type="text" id="osoba3" placeholder="Osoba 3">
+                  <input type="text" id="osoba4" placeholder="Osoba 4">
+                  <input type="text" id="osoba5" placeholder="Osoba 5">
+                  <input type="text" id="osoba6" placeholder="Osoba 6">
                 </div>
-                <small class="field-hint">Wpisz osoby, które faktycznie wykonywały wniesienie.</small>
+
+                <span class="field-hint">
+                  Wpisz osoby, które wykonywały wniesienie. Ich nazwiska będą widoczne po najechaniu na kwotę wniesienia.
+                </span>
               </div>
+
             </div>
 
             <div class="form-actions">
-              <button type="submit" id="submitOrder">Dodaj zamówienie</button>
-              <button type="button" id="cancelEdit" class="secondary hidden">Anuluj edycję</button>
-            </div>
-            <p id="formMessage" class="message"></p>
-          </form>
-        </div>
+              <button type="submit" id="submitOrder">
+                Dodaj zamówienie
+              </button>
 
-        <div class="panel">
-          <h2>Ostatnie zamówienia</h2>
+              <button
+                type="button"
+                id="cancelEdit"
+                class="secondary hidden"
+              >
+                Anuluj edycję
+              </button>
+            </div>
+
+            <div id="formMessage" class="message"></div>
+
+          </form>
+        </section>
+
+        <!-- OSTATNIE ZAMÓWIENIA -->
+        <section class="panel">
+
+          <div class="panel-heading">
+            <h2>Ostatnie zamówienia</h2>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                  <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-                  <th>Data</th><th class="admin-only">Akcje</th>
+                  <th>Numer</th>
+                  <th>Ulica</th>
+                  <th>Miasto</th>
+                  <th>Transport</th>
+                  <th>Wniesienie</th>
+                  <th>Łącznie</th>
+                  <th>Data realizacji</th>
+                  <th class="admin-only hidden">Akcje</th>
                 </tr>
               </thead>
-              <tbody id="recentOrders"></tbody>
+              <tbody id="recentOrders">
+                <tr>
+                  <td colspan="8">Ładowanie...</td>
+                </tr>
+              </tbody>
             </table>
           </div>
-        </div>
+
+        </section>
+
       </section>
+
+      <!-- ================================= -->
+      <!-- WSZYSTKIE ZAMÓWIENIA -->
+      <!-- ================================= -->
 
       <section id="page-orders" class="page">
-        <div class="panel">
+
+        <section class="panel">
+
           <div class="panel-heading">
             <h2>Wszystkie zamówienia</h2>
-            <input id="searchOrders" type="search" placeholder="Szukaj numeru, ulicy lub miasta...">
+
+            <input
+              type="search"
+              id="searchOrders"
+              placeholder="Szukaj zamówienia, adresu lub osoby..."
+            >
           </div>
+
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                  <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-                  <th>Data</th><th class="admin-only">Akcje</th>
+                  <th>Numer</th>
+                  <th>Ulica</th>
+                  <th>Miasto</th>
+                  <th>Transport</th>
+                  <th>Wniesienie</th>
+                  <th>Łącznie</th>
+                  <th>Data realizacji</th>
+                  <th class="admin-only hidden">Akcje</th>
                 </tr>
               </thead>
-              <tbody id="allOrders"></tbody>
+              <tbody id="allOrders">
+                <tr>
+                  <td colspan="8">Ładowanie...</td>
+                </tr>
+              </tbody>
             </table>
           </div>
-        </div>
+
+        </section>
+
       </section>
 
+      <!-- ================================= -->
+      <!-- PODSUMOWANIE DNIA -->
+      <!-- ================================= -->
+
       <section id="page-day" class="page">
-        <div class="panel">
+
+        <section class="panel">
+
           <h2>Podsumowanie dnia</h2>
-          <div class="field filter-field">
+
+          <div class="filter-field">
             <label for="filterDay">Wybierz dzień</label>
-            <input id="filterDay" type="date">
+            <input type="date" id="filterDay">
           </div>
-          <div id="daySummary" class="summary-line"></div>
+
+          <p id="daySummary" class="summary-line">
+            Wybierz dzień.
+          </p>
+
           <div class="table-wrap">
             <table>
-              <thead><tr>
-                <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-              </tr></thead>
+              <thead>
+                <tr>
+                  <th>Numer</th>
+                  <th>Ulica</th>
+                  <th>Miasto</th>
+                  <th>Transport</th>
+                  <th>Wniesienie</th>
+                  <th>Łącznie</th>
+                </tr>
+              </thead>
               <tbody id="dayOrders"></tbody>
             </table>
           </div>
-        </div>
+
+        </section>
+
       </section>
 
+      <!-- ================================= -->
+      <!-- PODSUMOWANIE MIESIĄCA -->
+      <!-- ================================= -->
+
       <section id="page-month" class="page">
-        <div class="panel">
+
+        <section class="panel">
+
           <h2>Podsumowanie miesiąca</h2>
-          <div class="field filter-field">
+
+          <div class="filter-field">
             <label for="filterMonth">Wybierz miesiąc</label>
-            <input id="filterMonth" type="month">
+            <input type="month" id="filterMonth">
           </div>
+
           <div class="stats-grid">
-            <div class="stat-card"><span>Transport</span><strong id="monthTransport">0,00 zł</strong></div>
-            <div class="stat-card"><span>Wniesienia</span><strong id="monthCarrying">0,00 zł</strong></div>
-            <div class="stat-card"><span>Razem</span><strong id="monthTotal">0,00 zł</strong></div>
+            <div class="stat-card">
+              <span>Transport</span>
+              <strong id="monthTransport">0,00 zł</strong>
+            </div>
+
+            <div class="stat-card">
+              <span>Wniesienia</span>
+              <strong id="monthCarrying">0,00 zł</strong>
+            </div>
+
+            <div class="stat-card">
+              <span>Łącznie</span>
+              <strong id="monthTotal">0,00 zł</strong>
+            </div>
           </div>
+
           <div class="table-wrap">
             <table>
-              <thead><tr>
-                <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-              </tr></thead>
+              <thead>
+                <tr>
+                  <th>Numer</th>
+                  <th>Ulica</th>
+                  <th>Miasto</th>
+                  <th>Transport</th>
+                  <th>Wniesienie</th>
+                  <th>Łącznie</th>
+                </tr>
+              </thead>
               <tbody id="monthOrders"></tbody>
             </table>
           </div>
-        </div>
+
+        </section>
+
       </section>
 
+      <!-- ================================= -->
+      <!-- PODSUMOWANIE ROKU -->
+      <!-- ================================= -->
+
       <section id="page-year" class="page">
-        <div class="panel">
+
+        <section class="panel">
+
           <h2>Podsumowanie roku</h2>
-          <div class="field filter-field">
+
+          <div class="filter-field">
             <label for="filterYear">Wybierz rok</label>
-            <input id="filterYear" type="number" min="2000" max="2100">
+            <input
+              type="number"
+              id="filterYear"
+              min="2000"
+              max="2100"
+              step="1"
+            >
           </div>
+
           <div class="stats-grid">
-            <div class="stat-card"><span>Transport</span><strong id="yearTransport">0,00 zł</strong></div>
-            <div class="stat-card"><span>Wniesienia</span><strong id="yearCarrying">0,00 zł</strong></div>
-            <div class="stat-card"><span>Razem</span><strong id="yearTotal">0,00 zł</strong></div>
+            <div class="stat-card">
+              <span>Transport</span>
+              <strong id="yearTransport">0,00 zł</strong>
+            </div>
+
+            <div class="stat-card">
+              <span>Wniesienia</span>
+              <strong id="yearCarrying">0,00 zł</strong>
+            </div>
+
+            <div class="stat-card">
+              <span>Łącznie</span>
+              <strong id="yearTotal">0,00 zł</strong>
+            </div>
           </div>
+
           <div class="table-wrap">
             <table>
-              <thead><tr>
-                <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-              </tr></thead>
+              <thead>
+                <tr>
+                  <th>Numer</th>
+                  <th>Ulica</th>
+                  <th>Miasto</th>
+                  <th>Transport</th>
+                  <th>Wniesienie</th>
+                  <th>Łącznie</th>
+                </tr>
+              </thead>
               <tbody id="yearOrders"></tbody>
             </table>
           </div>
-        </div>
+
+        </section>
+
       </section>
 
-      <section id="page-activity" class="page admin-only">
+      <!-- ================================= -->
+      <!-- AKTYWNOŚĆ UŻYTKOWNIKÓW -->
+      <!-- ================================= -->
+
+      <section id="page-activity" class="page admin-only hidden">
+
         <div class="stats-grid activity-stats">
-          <div class="stat-card"><span>Użytkownicy online</span><strong id="onlineCount">0</strong></div>
-          <div class="stat-card"><span>Wszystkie logowania</span><strong id="loginCount">0</strong></div>
+
+          <div class="stat-card">
+            <span>Użytkownicy online</span>
+            <strong id="onlineCount">0</strong>
+          </div>
+
+          <div class="stat-card">
+            <span>Łączna liczba logowań</span>
+            <strong id="loginCount">0</strong>
+          </div>
+
         </div>
 
-        <div class="panel">
+        <section class="panel">
+
           <div class="panel-heading">
             <h2>Aktywność użytkowników</h2>
-            <span id="activityUpdated" class="muted-text">Oczekiwanie na dane...</span>
+            <span id="activityUpdated" class="muted-text"></span>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Użytkownik</th><th>Status</th><th>Ostatnia aktywność</th></tr></thead>
-              <tbody id="presenceTable"><tr><td colspan="3">Ładowanie...</td></tr></tbody>
-            </table>
-          </div>
-        </div>
 
-        <div class="panel">
-          <h2>Historia logowań</h2>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Użytkownik</th><th>Data</th><th>Godzina</th></tr></thead>
-              <tbody id="loginHistory"><tr><td colspan="3">Ładowanie...</td></tr></tbody>
+              <thead>
+                <tr>
+                  <th>Nazwa / e-mail</th>
+                  <th>Status</th>
+                  <th>Ostatnia aktywność</th>
+                </tr>
+              </thead>
+              <tbody id="presenceTable">
+                <tr>
+                  <td colspan="3">Ładowanie...</td>
+                </tr>
+              </tbody>
             </table>
           </div>
-        </div>
+
+        </section>
+
+        <section class="panel">
+
+          <h2>Historia logowań</h2>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nazwa / e-mail</th>
+                  <th>Data</th>
+                  <th>Godzina</th>
+                </tr>
+              </thead>
+              <tbody id="loginHistory">
+                <tr>
+                  <td colspan="3">Ładowanie...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </section>
+
       </section>
 
     </main>
   </div>
 
-  <!-- WŁASNE OKIENKO Z OSOBAMI -->
-  <div id="carryingTooltip" class="carrying-tooltip" role="status"></div>
+  <!-- OKIENKO OSÓB WNIESIENIA -->
+  <div id="carryingTooltip" class="carrying-tooltip"></div>
 
+  <!-- SUPABASE -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- WŁASNY SKRYPT -->
   <script src="script.js"></script>
+
 </body>
 </html>

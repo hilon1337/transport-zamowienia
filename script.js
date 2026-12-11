@@ -1,8 +1,15 @@
 
+// ==========================================
+// KONFIGURACJA SUPABASE
+// ==========================================
+
 const SUPABASE_URL = "https://vltbyfjeeynpccbnncdv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_icMgyMpsqQjSR06PtvMXIA_vtTK6m2p";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 const ADMIN_UID = "0eb59e5b-8cc1-4721-b9a1-d41c21b029ff";
 const VIEWER_UID = "2ed71cd4-fee9-43fe-a29b-1b3480c10cf5";
@@ -10,9 +17,15 @@ const VIEWER_UID = "2ed71cd4-fee9-43fe-a29b-1b3480c10cf5";
 const ONLINE_LIMIT_MS = 2 * 60 * 1000;
 const HEARTBEAT_INTERVAL_MS = 30 * 1000;
 
+// ==========================================
+// ZMIENNE
+// ==========================================
+
 let aktualnyUzytkownik = null;
 let czyAdministrator = false;
+let czyOdwiedzajacy = false;
 let zamowienia = [];
+
 let heartbeatTimer = null;
 let activityTimer = null;
 
@@ -41,9 +54,11 @@ function bezpiecznyTekst(value) {
 
 function dzisiaj() {
   const data = new Date();
+
   const lokalnaData = new Date(
     data.getTime() - data.getTimezoneOffset() * 60000
   );
+
   return lokalnaData.toISOString().slice(0, 10);
 }
 
@@ -57,7 +72,12 @@ function adresMiasto(z) {
 
 function formatujDate(data) {
   if (!data) return "-";
-  return new Date(data).toLocaleDateString("pl-PL", {
+
+  const wartosc = new Date(data + "T00:00:00");
+
+  if (Number.isNaN(wartosc.getTime())) return "-";
+
+  return wartosc.toLocaleDateString("pl-PL", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric"
@@ -66,6 +86,7 @@ function formatujDate(data) {
 
 function formatujGodzine(data) {
   if (!data) return "-";
+
   return new Date(data).toLocaleTimeString("pl-PL", {
     hour: "2-digit",
     minute: "2-digit",
@@ -75,6 +96,7 @@ function formatujGodzine(data) {
 
 function formatujDateIGodzine(data) {
   if (!data) return "-";
+
   return new Date(data).toLocaleString("pl-PL", {
     day: "2-digit",
     month: "2-digit",
@@ -82,6 +104,24 @@ function formatujDateIGodzine(data) {
     hour: "2-digit",
     minute: "2-digit"
   });
+}
+
+function nazwaUzytkownika(user) {
+  if (!user) return "Użytkownik";
+
+  return (
+    user.user_metadata?.display_name ||
+    user.email ||
+    "Użytkownik"
+  );
+}
+
+function czyAnonimowy(user) {
+  return Boolean(
+    user?.is_anonymous === true ||
+    user?.app_metadata?.provider === "anonymous" ||
+    user?.app_metadata?.providers?.includes("anonymous")
+  );
 }
 
 // ==========================================
@@ -107,22 +147,39 @@ function ustawOsobyWFormularzu(osoby) {
 // ==========================================
 
 function ustawRole(user) {
-  aktualnyUzytkownik = user;
-  czyAdministrator = user.id === ADMIN_UID;
+  if (!user) return false;
 
-  if (user.id !== ADMIN_UID && user.id !== VIEWER_UID) {
+  aktualnyUzytkownik = user;
+
+  czyAdministrator = user.id === ADMIN_UID;
+  czyOdwiedzajacy = czyAnonimowy(user);
+
+  const stareKontoViewer = user.id === VIEWER_UID;
+
+  if (
+    !czyAdministrator &&
+    !czyOdwiedzajacy &&
+    !stareKontoViewer
+  ) {
     alert("To konto nie ma przydzielonego dostępu do aplikacji.");
+
     db.auth.signOut();
+
     aktualnyUzytkownik = null;
     czyAdministrator = false;
+    czyOdwiedzajacy = false;
+
     pokazEkranLogowania();
+
     return false;
   }
 
-  const email = user.email || "Użytkownik";
+  const nazwa = nazwaUzytkownika(user);
 
-  $("loggedUser").textContent = email;
-  $("userInitial").textContent = email.charAt(0).toUpperCase();
+  $("loggedUser").textContent = nazwa;
+  $("userInitial").textContent =
+    nazwa.charAt(0).toUpperCase();
+
   $("userRole").textContent = czyAdministrator
     ? "Administrator"
     : "Tryb podglądu";
@@ -151,6 +208,7 @@ function pokazEkranLogowania() {
 
 function komunikat(elementId, tekst, sukces = false) {
   const element = $(elementId);
+
   if (!element) return;
 
   element.textContent = tekst;
@@ -162,20 +220,25 @@ function komunikat(elementId, tekst, sukces = false) {
 // ==========================================
 
 async function zapiszLogowanie(user) {
+  const nazwa = nazwaUzytkownika(user);
+
   const { error } = await db
     .from("login_history")
     .insert([{
       user_id: user.id,
-      email: user.email || ""
+      email: nazwa
     }]);
 
   if (error) {
-    console.error("Nie udało się zapisać logowania:", error.message);
+    console.error(
+      "Nie udało się zapisać logowania:",
+      error.message
+    );
   }
 }
 
 // ==========================================
-// AKTYWNOŚĆ
+// AKTYWNOŚĆ UŻYTKOWNIKÓW
 // ==========================================
 
 async function zapiszAktywnosc() {
@@ -185,33 +248,49 @@ async function zapiszAktywnosc() {
     .from("user_presence")
     .upsert({
       user_id: aktualnyUzytkownik.id,
-      email: aktualnyUzytkownik.email || "",
+      email: nazwaUzytkownika(aktualnyUzytkownik),
       last_seen: new Date().toISOString()
-    }, { onConflict: "user_id" });
+    }, {
+      onConflict: "user_id"
+    });
 
   if (error) {
-    console.error("Nie udało się zapisać aktywności:", error.message);
+    console.error(
+      "Nie udało się zapisać aktywności:",
+      error.message
+    );
   }
 }
 
 function uruchomMonitorowanie() {
   zatrzymajMonitorowanie();
+
   zapiszAktywnosc();
 
-  heartbeatTimer = setInterval(zapiszAktywnosc, HEARTBEAT_INTERVAL_MS);
+  heartbeatTimer = setInterval(
+    zapiszAktywnosc,
+    HEARTBEAT_INTERVAL_MS
+  );
 
   if (czyAdministrator) {
     odswiezAktywnoscAdministratora();
 
     activityTimer = setInterval(() => {
-      if (czyAdministrator) odswiezAktywnoscAdministratora();
+      if (czyAdministrator) {
+        odswiezAktywnoscAdministratora();
+      }
     }, HEARTBEAT_INTERVAL_MS);
   }
 }
 
 function zatrzymajMonitorowanie() {
-  if (heartbeatTimer) clearInterval(heartbeatTimer);
-  if (activityTimer) clearInterval(activityTimer);
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+  }
+
+  if (activityTimer) {
+    clearInterval(activityTimer);
+  }
 
   heartbeatTimer = null;
   activityTimer = null;
@@ -226,7 +305,8 @@ async function odswiezAktywnoscAdministratora() {
   ]);
 
   $("activityUpdated").textContent =
-    "Odświeżono: " + new Date().toLocaleTimeString("pl-PL");
+    "Odświeżono: " +
+    new Date().toLocaleTimeString("pl-PL");
 }
 
 async function pobierzStatusyUzytkownikow() {
@@ -238,9 +318,14 @@ async function pobierzStatusyUzytkownikow() {
     .order("last_seen", { ascending: false });
 
   if (error) {
-    console.error("Błąd pobierania aktywności:", error.message);
+    console.error(
+      "Błąd pobierania aktywności:",
+      error.message
+    );
+
     $("presenceTable").innerHTML =
       '<tr><td colspan="3">Nie udało się pobrać aktywności.</td></tr>';
+
     return;
   }
 
@@ -256,6 +341,7 @@ async function pobierzStatusyUzytkownikow() {
   if (!lista.length) {
     $("presenceTable").innerHTML =
       '<tr><td colspan="3">Brak zarejestrowanej aktywności.</td></tr>';
+
     return;
   }
 
@@ -287,9 +373,14 @@ async function pobierzHistorieLogowan() {
     .limit(100);
 
   if (error) {
-    console.error("Błąd pobierania historii:", error.message);
+    console.error(
+      "Błąd pobierania historii:",
+      error.message
+    );
+
     $("loginHistory").innerHTML =
       '<tr><td colspan="3">Nie udało się pobrać historii.</td></tr>';
+
     return;
   }
 
@@ -297,13 +388,19 @@ async function pobierzHistorieLogowan() {
 
   const { count, error: countError } = await db
     .from("login_history")
-    .select("*", { count: "exact", head: true });
+    .select("*", {
+      count: "exact",
+      head: true
+    });
 
-  if (!countError) $("loginCount").textContent = count || 0;
+  if (!countError) {
+    $("loginCount").textContent = count || 0;
+  }
 
   if (!lista.length) {
     $("loginHistory").innerHTML =
       '<tr><td colspan="3">Nie ma jeszcze żadnych logowań.</td></tr>';
+
     return;
   }
 
@@ -317,17 +414,89 @@ async function pobierzHistorieLogowan() {
 }
 
 // ==========================================
-// LOGOWANIE I WYLOGOWANIE
+// WEJŚCIE ODWIEDZAJĄCEGO BEZ HASŁA
+// ==========================================
+
+async function wejdzJakoOdwiedzajacy(event) {
+  event.preventDefault();
+
+  const nazwa = $("visitorName").value.trim();
+
+  if (!nazwa) {
+    komunikat(
+      "visitorMessage",
+      "Wpisz swoją nazwę lub e-mail."
+    );
+
+    return;
+  }
+
+  const przycisk = $("visitorButton");
+
+  przycisk.disabled = true;
+  przycisk.textContent = "Łączenie...";
+
+  komunikat(
+    "visitorMessage",
+    "Przygotowywanie dostępu..."
+  );
+
+  const { data, error } = await db.auth.signInAnonymously({
+    options: {
+      data: {
+        display_name: nazwa
+      }
+    }
+  });
+
+  przycisk.disabled = false;
+  przycisk.textContent = "Wejdź do panelu";
+
+  if (error) {
+    komunikat(
+      "visitorMessage",
+      "Nie udało się wejść: " + error.message
+    );
+
+    return;
+  }
+
+  if (!data.user || !czyAnonimowy(data.user)) {
+    komunikat(
+      "visitorMessage",
+      "Nie udało się utworzyć konta podglądowego."
+    );
+
+    return;
+  }
+
+  if (!ustawRole(data.user)) return;
+
+  pokazEkranAplikacji();
+
+  await zapiszLogowanie(data.user);
+
+  uruchomMonitorowanie();
+
+  await pobierzZamowienia();
+}
+
+// ==========================================
+// LOGOWANIE ADMINISTRATORA
 // ==========================================
 
 async function zaloguj(event) {
   event.preventDefault();
 
   const loginButton = $("loginButton");
+
   loginButton.disabled = true;
   loginButton.textContent = "Logowanie...";
 
-  komunikat("loginMessage", "Sprawdzanie danych...");
+  komunikat(
+    "loginMessage",
+    "Sprawdzanie danych..."
+  );
 
   const email = $("email").value.trim();
   const password = $("password").value;
@@ -341,34 +510,56 @@ async function zaloguj(event) {
   loginButton.textContent = "Zaloguj się";
 
   if (error) {
-    komunikat("loginMessage", "Błąd logowania: " + error.message);
+    komunikat(
+      "loginMessage",
+      "Błąd logowania: " + error.message
+    );
+
     return;
   }
 
   if (!ustawRole(data.user)) return;
 
   pokazEkranAplikacji();
+
   await zapiszLogowanie(data.user);
+
   uruchomMonitorowanie();
+
   await pobierzZamowienia();
 }
+
+// ==========================================
+// WYLOGOWANIE
+// ==========================================
 
 async function wyloguj() {
   zatrzymajMonitorowanie();
 
+  ukryjOsobyWniesienia();
+
   const { error } = await db.auth.signOut();
 
   if (error) {
-    alert("Nie udało się wylogować: " + error.message);
+    alert(
+      "Nie udało się wylogować: " + error.message
+    );
+
     return;
   }
 
   aktualnyUzytkownik = null;
   czyAdministrator = false;
+  czyOdwiedzajacy = false;
   zamowienia = [];
 
-  ukryjOsobyWniesienia();
   pokazEkranLogowania();
+
+  $("visitorName").value = "";
+  $("password").value = "";
+
+  komunikat("loginMessage", "");
+  komunikat("visitorMessage", "");
 }
 
 // ==========================================
@@ -381,14 +572,23 @@ async function pobierzZamowienia() {
   const { data, error } = await db
     .from("zamowienia")
     .select("*")
-    .order("created_at", { ascending: false });
+    .order("created_at", {
+      ascending: false
+    });
 
   if (error) {
-    alert("Nie udało się pobrać zamówień: " + error.message);
+    alert(
+      "Nie udało się pobrać zamówień: " +
+      error.message
+    );
+
+    console.error(error);
+
     return;
   }
 
   zamowienia = data || [];
+
   odswiezWidoki();
 }
 
@@ -405,24 +605,38 @@ async function zapiszZamowienie(event) {
   }
 
   const id = $("editId").value;
+
   const numer = $("numerZamowienia").value.trim();
   const ulica = $("ulica").value.trim();
   const miasto = $("miasto").value.trim();
+
   const transport = Number($("kwotaTransportu").value);
   const wniesienie = Number($("kwotaWniesienia").value);
+
   const dataRealizacji = $("dataRealizacji").value;
+
   const osobyWniesienia = pobierzOsobyZFormularza();
 
   if (!numer || !ulica || !miasto || !dataRealizacji) {
-    komunikat("formMessage", "Uzupełnij wszystkie wymagane pola.");
+    komunikat(
+      "formMessage",
+      "Uzupełnij wszystkie wymagane pola."
+    );
+
     return;
   }
 
   if (
-    transport < 0 || wniesienie < 0 ||
-    !Number.isFinite(transport) || !Number.isFinite(wniesienie)
+    transport < 0 ||
+    wniesienie < 0 ||
+    !Number.isFinite(transport) ||
+    !Number.isFinite(wniesienie)
   ) {
-    komunikat("formMessage", "Kwoty nie mogą być ujemne.");
+    komunikat(
+      "formMessage",
+      "Kwoty nie mogą być ujemne."
+    );
+
     return;
   }
 
@@ -439,32 +653,50 @@ async function zapiszZamowienie(event) {
   };
 
   const przycisk = $("submitOrder");
+
   przycisk.disabled = true;
   przycisk.textContent = "Zapisywanie...";
 
   let wynik;
 
   if (id) {
-    wynik = await db.from("zamowienia").update(dane).eq("id", id);
+    wynik = await db
+      .from("zamowienia")
+      .update(dane)
+      .eq("id", id);
   } else {
-    wynik = await db.from("zamowienia").insert([dane]);
+    wynik = await db
+      .from("zamowienia")
+      .insert([dane]);
   }
 
   przycisk.disabled = false;
-  przycisk.textContent = id ? "Zapisz zmiany" : "Dodaj zamówienie";
+
+  przycisk.textContent = id
+    ? "Zapisz zmiany"
+    : "Dodaj zamówienie";
 
   if (wynik.error) {
-    komunikat("formMessage", "Błąd zapisu: " + wynik.error.message);
+    komunikat(
+      "formMessage",
+      "Błąd zapisu: " + wynik.error.message
+    );
+
+    console.error(wynik.error);
+
     return;
   }
 
   komunikat(
     "formMessage",
-    id ? "Zamówienie zostało zaktualizowane." : "Zamówienie zostało dodane.",
+    id
+      ? "Zamówienie zostało zaktualizowane."
+      : "Zamówienie zostało dodane.",
     true
   );
 
   wyczyscFormularz();
+
   await pobierzZamowienia();
 }
 
@@ -472,39 +704,59 @@ function wyczyscFormularz() {
   $("orderForm").reset();
 
   $("editId").value = "";
+
   $("kwotaTransportu").value = "0";
   $("kwotaWniesienia").value = "0";
+
   $("dataRealizacji").value = dzisiaj();
 
   ustawOsobyWFormularzu([]);
 
   $("formTitle").textContent = "Dodaj nowe zamówienie";
   $("submitOrder").textContent = "Dodaj zamówienie";
+
   $("cancelEdit").classList.add("hidden");
 }
 
 function edytujZamowienie(id) {
   if (!czyAdministrator) return;
 
-  const z = zamowienia.find(item => String(item.id) === String(id));
+  const z = zamowienia.find(
+    item => String(item.id) === String(id)
+  );
+
   if (!z) return;
 
   $("editId").value = z.id;
-  $("numerZamowienia").value = z.numer_zamowienia || "";
+
+  $("numerZamowienia").value =
+    z.numer_zamowienia || "";
+
   $("ulica").value = adresUlica(z);
   $("miasto").value = adresMiasto(z);
-  $("kwotaTransportu").value = Number(z.kwota_transportu || 0);
-  $("kwotaWniesienia").value = Number(z.kwota_wniesienia || 0);
-  $("dataRealizacji").value = z.data_realizacji || dzisiaj();
+
+  $("kwotaTransportu").value =
+    Number(z.kwota_transportu || 0);
+
+  $("kwotaWniesienia").value =
+    Number(z.kwota_wniesienia || 0);
+
+  $("dataRealizacji").value =
+    z.data_realizacji || dzisiaj();
 
   ustawOsobyWFormularzu(z.osoby_wniesienia);
 
   $("formTitle").textContent = "Edytuj zamówienie";
   $("submitOrder").textContent = "Zapisz zmiany";
+
   $("cancelEdit").classList.remove("hidden");
 
   pokazStrone("dashboard");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
 // ==========================================
@@ -514,13 +766,23 @@ function edytujZamowienie(id) {
 async function usunZamowienie(id) {
   if (!czyAdministrator) return;
 
-  const potwierdzenie = confirm("Czy na pewno chcesz usunąć to zamówienie?");
+  const potwierdzenie = confirm(
+    "Czy na pewno chcesz usunąć to zamówienie?"
+  );
+
   if (!potwierdzenie) return;
 
-  const { error } = await db.from("zamowienia").delete().eq("id", id);
+  const { error } = await db
+    .from("zamowienia")
+    .delete()
+    .eq("id", id);
 
   if (error) {
-    alert("Nie udało się usunąć zamówienia: " + error.message);
+    alert(
+      "Nie udało się usunąć zamówienia: " +
+      error.message
+    );
+
     return;
   }
 
@@ -539,8 +801,15 @@ function przyciskiAkcji(z) {
 
   return `
     <div class="action-buttons">
-      <button class="edit-button" onclick="edytujZamowienie('${z.id}')">Edytuj</button>
-      <button class="delete-button" onclick="usunZamowienie('${z.id}')">Usuń</button>
+      <button
+        class="edit-button"
+        onclick="edytujZamowienie('${bezpiecznyTekst(z.id)}')"
+      >Edytuj</button>
+
+      <button
+        class="delete-button"
+        onclick="usunZamowienie('${bezpiecznyTekst(z.id)}')"
+      >Usuń</button>
     </div>
   `;
 }
@@ -552,45 +821,82 @@ function komorkaWniesienia(z) {
         class="carrying-amount"
         data-order-id="${bezpiecznyTekst(z.id)}"
         tabindex="0"
+        role="button"
+        aria-label="Pokaż osoby wykonujące wniesienie"
       >${kwota(z.kwota_wniesienia)}</span>
     </td>
   `;
 }
 
-function wierszZamowienia(z, pokazDate = false, pokazAkcje = false) {
+function wierszZamowienia(
+  z,
+  pokazDate = false,
+  pokazAkcje = false
+) {
   const transport = Number(z.kwota_transportu || 0);
   const wniesienie = Number(z.kwota_wniesienia || 0);
 
   return `
     <tr>
       <td>${bezpiecznyTekst(z.numer_zamowienia)}</td>
+
       <td>${bezpiecznyTekst(adresUlica(z))}</td>
+
       <td>${bezpiecznyTekst(adresMiasto(z))}</td>
+
       <td>${kwota(transport)}</td>
+
       ${komorkaWniesienia(z)}
+
       <td><strong>${kwota(transport + wniesienie)}</strong></td>
-      ${pokazDate ? `<td>${bezpiecznyTekst(z.data_realizacji || "")}</td>` : ""}
-      ${pokazAkcje && czyAdministrator ? `<td>${przyciskiAkcji(z)}</td>` : ""}
+
+      ${
+        pokazDate
+          ? `<td>${bezpiecznyTekst(formatujDate(z.data_realizacji))}</td>`
+          : ""
+      }
+
+      ${
+        pokazAkcje && czyAdministrator
+          ? `<td>${przyciskiAkcji(z)}</td>`
+          : ""
+      }
     </tr>
   `;
 }
 
-function wypelnijTabele(elementId, lista, pokazDate = false, pokazAkcje = false) {
+function wypelnijTabele(
+  elementId,
+  lista,
+  pokazDate = false,
+  pokazAkcje = false
+) {
   const element = $(elementId);
+
   if (!element) return;
 
   if (!lista.length) {
-    const kolumny = pokazDate
-      ? (czyAdministrator && pokazAkcje ? 8 : 7)
-      : 6;
+    let kolumny = 6;
 
-    element.innerHTML =
-      `<tr><td colspan="${kolumny}">Brak zamówień do wyświetlenia.</td></tr>`;
+    if (pokazDate) {
+      kolumny = czyAdministrator && pokazAkcje ? 8 : 7;
+    }
+
+    element.innerHTML = `
+      <tr>
+        <td colspan="${kolumny}">
+          Brak zamówień do wyświetlenia.
+        </td>
+      </tr>
+    `;
+
     return;
   }
 
   element.innerHTML = lista
-    .map(z => wierszZamowienia(z, pokazDate, pokazAkcje))
+    .map(z =>
+      wierszZamowienia(z, pokazDate, pokazAkcje)
+    )
     .join("");
 }
 
@@ -600,17 +906,23 @@ function wypelnijTabele(elementId, lista, pokazDate = false, pokazAkcje = false)
 
 function odswiezStatystyki() {
   const transport = zamowienia.reduce(
-    (s, z) => s + Number(z.kwota_transportu || 0), 0
+    (s, z) => s + Number(z.kwota_transportu || 0),
+    0
   );
 
   const wniesienie = zamowienia.reduce(
-    (s, z) => s + Number(z.kwota_wniesienia || 0), 0
+    (s, z) => s + Number(z.kwota_wniesienia || 0),
+    0
   );
 
   $("totalOrders").textContent = zamowienia.length;
+
   $("totalTransport").textContent = kwota(transport);
+
   $("totalCarrying").textContent = kwota(wniesienie);
-  $("totalAmount").textContent = kwota(transport + wniesienie);
+
+  $("totalAmount").textContent =
+    kwota(transport + wniesienie);
 }
 
 // ==========================================
@@ -623,15 +935,21 @@ function filtrujWidoki() {
   const rok = $("filterYear").value;
 
   const listaDnia = dzien
-    ? zamowienia.filter(z => z.data_realizacji === dzien)
+    ? zamowienia.filter(
+        z => z.data_realizacji === dzien
+      )
     : [];
 
   const listaMiesiaca = miesiac
-    ? zamowienia.filter(z => (z.data_realizacji || "").startsWith(miesiac))
+    ? zamowienia.filter(
+        z => (z.data_realizacji || "").startsWith(miesiac)
+      )
     : [];
 
   const listaRoku = rok
-    ? zamowienia.filter(z => (z.data_realizacji || "").startsWith(String(rok)))
+    ? zamowienia.filter(
+        z => (z.data_realizacji || "").startsWith(String(rok))
+      )
     : [];
 
   wypelnijTabele("dayOrders", listaDnia);
@@ -640,30 +958,65 @@ function filtrujWidoki() {
 
   function podsumuj(lista) {
     return {
-      transport: lista.reduce((s, z) => s + Number(z.kwota_transportu || 0), 0),
-      wniesienie: lista.reduce((s, z) => s + Number(z.kwota_wniesienia || 0), 0)
+      transport: lista.reduce(
+        (s, z) => s + Number(z.kwota_transportu || 0),
+        0
+      ),
+
+      wniesienie: lista.reduce(
+        (s, z) => s + Number(z.kwota_wniesienia || 0),
+        0
+      )
     };
   }
 
   const dzienne = podsumuj(listaDnia);
+
   $("daySummary").textContent =
-    `Zamówienia: ${listaDnia.length} | Łącznie: ${kwota(dzienne.transport + dzienne.wniesienie)}`;
+    `Zamówienia: ${listaDnia.length} | Łącznie: ${
+      kwota(dzienne.transport + dzienne.wniesienie)
+    }`;
 
   const miesieczne = podsumuj(listaMiesiaca);
-  $("monthTransport").textContent = kwota(miesieczne.transport);
-  $("monthCarrying").textContent = kwota(miesieczne.wniesienie);
-  $("monthTotal").textContent = kwota(miesieczne.transport + miesieczne.wniesienie);
+
+  $("monthTransport").textContent =
+    kwota(miesieczne.transport);
+
+  $("monthCarrying").textContent =
+    kwota(miesieczne.wniesienie);
+
+  $("monthTotal").textContent =
+    kwota(miesieczne.transport + miesieczne.wniesienie);
 
   const roczne = podsumuj(listaRoku);
-  $("yearTransport").textContent = kwota(roczne.transport);
-  $("yearCarrying").textContent = kwota(roczne.wniesienie);
-  $("yearTotal").textContent = kwota(roczne.transport + roczne.wniesienie);
+
+  $("yearTransport").textContent =
+    kwota(roczne.transport);
+
+  $("yearCarrying").textContent =
+    kwota(roczne.wniesienie);
+
+  $("yearTotal").textContent =
+    kwota(roczne.transport + roczne.wniesienie);
 }
 
 function odswiezWidoki() {
   odswiezStatystyki();
-  wypelnijTabele("recentOrders", zamowienia.slice(0, 5), true, true);
-  wypelnijTabele("allOrders", zamowienia, true, true);
+
+  wypelnijTabele(
+    "recentOrders",
+    zamowienia.slice(0, 5),
+    true,
+    true
+  );
+
+  wypelnijTabele(
+    "allOrders",
+    zamowienia,
+    true,
+    true
+  );
+
   filtrujWidoki();
 }
 
@@ -672,7 +1025,9 @@ function odswiezWidoki() {
 // ==========================================
 
 function pokazStrone(nazwa) {
-  if (nazwa === "activity" && !czyAdministrator) return;
+  if (nazwa === "activity" && !czyAdministrator) {
+    return;
+  }
 
   document.querySelectorAll(".page").forEach(page => {
     page.classList.remove("active");
@@ -683,13 +1038,18 @@ function pokazStrone(nazwa) {
   });
 
   const strona = $("page-" + nazwa);
-  if (strona) strona.classList.add("active");
+
+  if (strona) {
+    strona.classList.add("active");
+  }
 
   const przycisk = document.querySelector(
     `.nav-button[data-page="${nazwa}"]`
   );
 
-  if (przycisk) przycisk.classList.add("active");
+  if (przycisk) {
+    przycisk.classList.add("active");
+  }
 
   const tytuly = {
     dashboard: "Panel główny",
@@ -700,7 +1060,8 @@ function pokazStrone(nazwa) {
     activity: "Aktywność użytkowników"
   };
 
-  $("pageTitle").textContent = tytuly[nazwa] || "Panel";
+  $("pageTitle").textContent =
+    tytuly[nazwa] || "Panel";
 
   if (nazwa === "activity" && czyAdministrator) {
     odswiezAktywnoscAdministratora();
@@ -712,7 +1073,9 @@ function pokazStrone(nazwa) {
 // ==========================================
 
 function szukajZamowien() {
-  const fraza = $("searchOrders").value.trim().toLowerCase();
+  const fraza = $("searchOrders").value
+    .trim()
+    .toLowerCase();
 
   const wynik = zamowienia.filter(z => {
     return [
@@ -720,13 +1083,22 @@ function szukajZamowien() {
       adresUlica(z),
       adresMiasto(z),
       z.adres,
-      ...(Array.isArray(z.osoby_wniesienia) ? z.osoby_wniesienia : [])
+      ...(Array.isArray(z.osoby_wniesienia)
+        ? z.osoby_wniesienia
+        : [])
     ].some(wartosc =>
-      String(wartosc || "").toLowerCase().includes(fraza)
+      String(wartosc || "")
+        .toLowerCase()
+        .includes(fraza)
     );
   });
 
-  wypelnijTabele("allOrders", wynik, true, true);
+  wypelnijTabele(
+    "allOrders",
+    wynik,
+    true,
+    true
+  );
 }
 
 // ==========================================
@@ -750,6 +1122,7 @@ function pokazOsobyWniesienia(element) {
 
   carryingTooltip.innerHTML = `
     <strong>Osoby wykonujące wniesienie:</strong>
+
     ${
       osoby.length
         ? osoby.map(osoba =>
@@ -761,26 +1134,29 @@ function pokazOsobyWniesienia(element) {
 
   carryingTooltip.classList.add("visible");
 
-  // Pozycja okienka względem kwoty
   const rect = element.getBoundingClientRect();
-  const tooltipRect = carryingTooltip.getBoundingClientRect();
+
+  const tooltipRect =
+    carryingTooltip.getBoundingClientRect();
 
   let left = rect.left;
   let top = rect.bottom + 8;
 
-  // Nie wychodź poza prawą krawędź ekranu
   if (left + tooltipRect.width > window.innerWidth - 10) {
     left = window.innerWidth - tooltipRect.width - 10;
   }
 
-  if (left < 10) left = 10;
+  if (left < 10) {
+    left = 10;
+  }
 
-  // Jeśli pod kwotą nie ma miejsca, pokaż nad nią
   if (top + tooltipRect.height > window.innerHeight - 10) {
     top = rect.top - tooltipRect.height - 8;
   }
 
-  if (top < 10) top = 10;
+  if (top < 10) {
+    top = 10;
+  }
 
   carryingTooltip.style.left = left + "px";
   carryingTooltip.style.top = top + "px";
@@ -790,21 +1166,32 @@ function ukryjOsobyWniesienia() {
   carryingTooltip.classList.remove("visible");
 }
 
-// Obsługa komputera – najechanie myszką
+// MYSZKA
+
 document.addEventListener("mouseover", event => {
   const element = event.target.closest(".carrying-amount");
-  if (element) pokazOsobyWniesienia(element);
+
+  if (element) {
+    pokazOsobyWniesienia(element);
+  }
 });
 
 document.addEventListener("mouseout", event => {
   const element = event.target.closest(".carrying-amount");
-  if (element) ukryjOsobyWniesienia();
+
+  if (element) {
+    ukryjOsobyWniesienia();
+  }
 });
 
-// Obsługa klawiatury
+// KLAWIATURA
+
 document.addEventListener("focusin", event => {
   const element = event.target.closest(".carrying-amount");
-  if (element) pokazOsobyWniesienia(element);
+
+  if (element) {
+    pokazOsobyWniesienia(element);
+  }
 });
 
 document.addEventListener("focusout", event => {
@@ -813,7 +1200,8 @@ document.addEventListener("focusout", event => {
   }
 });
 
-// Obsługa telefonu – dotknięcie kwoty
+// TELEFON
+
 document.addEventListener("click", event => {
   const element = event.target.closest(".carrying-amount");
 
@@ -824,8 +1212,11 @@ document.addEventListener("click", event => {
   }
 });
 
-// Zamknięcie okienka po przewinięciu
-window.addEventListener("scroll", ukryjOsobyWniesienia, true);
+window.addEventListener(
+  "scroll",
+  ukryjOsobyWniesienia,
+  true
+);
 
 // ==========================================
 // DATY
@@ -834,12 +1225,13 @@ window.addEventListener("scroll", ukryjOsobyWniesienia, true);
 function ustawDaty() {
   const dzis = dzisiaj();
 
-  $("currentDate").textContent = new Date().toLocaleDateString("pl-PL", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric"
-  });
+  $("currentDate").textContent =
+    new Date().toLocaleDateString("pl-PL", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
 
   $("dataRealizacji").value = dzis;
   $("filterDay").value = dzis;
@@ -851,9 +1243,25 @@ function ustawDaty() {
 // OBSŁUGA PRZYCISKÓW
 // ==========================================
 
-$("loginForm").addEventListener("submit", zaloguj);
-$("logoutButton").addEventListener("click", wyloguj);
-$("orderForm").addEventListener("submit", zapiszZamowienie);
+$("visitorForm").addEventListener(
+  "submit",
+  wejdzJakoOdwiedzajacy
+);
+
+$("loginForm").addEventListener(
+  "submit",
+  zaloguj
+);
+
+$("logoutButton").addEventListener(
+  "click",
+  wyloguj
+);
+
+$("orderForm").addEventListener(
+  "submit",
+  zapiszZamowienie
+);
 
 $("cancelEdit").addEventListener("click", () => {
   wyczyscFormularz();
@@ -866,10 +1274,25 @@ document.querySelectorAll(".nav-button").forEach(button => {
   });
 });
 
-$("filterDay").addEventListener("change", filtrujWidoki);
-$("filterMonth").addEventListener("change", filtrujWidoki);
-$("filterYear").addEventListener("input", filtrujWidoki);
-$("searchOrders").addEventListener("input", szukajZamowien);
+$("filterDay").addEventListener(
+  "change",
+  filtrujWidoki
+);
+
+$("filterMonth").addEventListener(
+  "change",
+  filtrujWidoki
+);
+
+$("filterYear").addEventListener(
+  "input",
+  filtrujWidoki
+);
+
+$("searchOrders").addEventListener(
+  "input",
+  szukajZamowien
+);
 
 // ==========================================
 // START APLIKACJI
@@ -881,18 +1304,27 @@ async function startAplikacji() {
   const { data, error } = await db.auth.getSession();
 
   if (error) {
-    console.error("Błąd sprawdzania sesji:", error.message);
+    console.error(
+      "Błąd sprawdzania sesji:",
+      error.message
+    );
+
     pokazEkranLogowania();
+
     return;
   }
 
   const sesja = data.session;
 
   if (sesja) {
-    if (!ustawRole(sesja.user)) return;
+    if (!ustawRole(sesja.user)) {
+      return;
+    }
 
     pokazEkranAplikacji();
+
     uruchomMonitorowanie();
+
     await pobierzZamowienia();
   } else {
     pokazEkranLogowania();
