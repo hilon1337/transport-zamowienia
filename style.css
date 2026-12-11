@@ -100,6 +100,11 @@ button:active {
   transform: scale(.98);
 }
 
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
 .login-box button {
   width: 100%;
 }
@@ -185,6 +190,7 @@ button:active {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 18px;
   margin-bottom: 25px;
 }
 
@@ -197,6 +203,50 @@ button:active {
   margin: 7px 0 0;
   color: #94a3b8;
   font-size: 13px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 14px;
+  border: 1px solid #263449;
+  border-radius: 12px;
+  background: #111c2e;
+}
+
+.user-avatar {
+  width: 39px;
+  height: 39px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #1d4ed8;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.user-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.user-details strong {
+  max-width: 220px;
+  overflow: hidden;
+  color: #f8fafc;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.user-details span {
+  color: #60a5fa;
+  font-size: 11px;
 }
 
 .page {
@@ -255,10 +305,6 @@ button:active {
 
 .field {
   min-width: 0;
-}
-
-.field input {
-  margin-top: 0;
 }
 
 .form-actions {
@@ -399,8 +445,17 @@ tbody tr:hover {
     padding: 18px 12px;
   }
 
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .topbar h1 {
     font-size: 23px;
+  }
+
+  .user-info {
+    width: 100%;
   }
 
   .panel {
