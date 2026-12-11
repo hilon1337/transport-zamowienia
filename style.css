@@ -1,0 +1,441 @@
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #f1f5f9;
+  background: #0b1120;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #0b1120;
+  color: #f1f5f9;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at top, #172554, #0b1120 65%);
+}
+
+.login-box {
+  width: 100%;
+  max-width: 410px;
+  padding: 38px;
+  border: 1px solid #263449;
+  border-radius: 18px;
+  background: #111c2e;
+  box-shadow: 0 20px 60px #0006;
+}
+
+.login-box h1 {
+  margin: 0;
+  text-align: center;
+  letter-spacing: 4px;
+  color: #60a5fa;
+}
+
+.login-box > p {
+  margin: 12px 0 28px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid #334155;
+  border-radius: 9px;
+  outline: none;
+  background: #0b1424;
+  color: #f8fafc;
+  font: inherit;
+}
+
+input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px #3b82f622;
+}
+
+.login-box input {
+  margin-bottom: 18px;
+}
+
+button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: #2563eb;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+button:active {
+  transform: scale(.98);
+}
+
+.login-box button {
+  width: 100%;
+}
+
+.message {
+  min-height: 18px;
+  margin: 12px 0 0;
+  color: #fca5a5;
+  font-size: 13px;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 245px;
+  padding: 28px 17px;
+  border-right: 1px solid #243247;
+  background: #111c2e;
+}
+
+.brand {
+  padding: 0 10px 30px;
+}
+
+.brand h2 {
+  margin: 0;
+  color: #60a5fa;
+  letter-spacing: 2px;
+}
+
+.brand span {
+  display: block;
+  margin-top: 7px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 8px;
+}
+
+.nav-button,
+.logout-button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: #cbd5e1;
+}
+
+.nav-button:hover,
+.nav-button.active {
+  background: #1e3a5f;
+  color: #fff;
+}
+
+.logout-button {
+  margin-top: auto;
+  color: #fca5a5;
+  background: #3b1d2a;
+}
+
+.logout-button:hover {
+  background: #61263a;
+}
+
+.main-content {
+  width: calc(100% - 245px);
+  max-width: 1600px;
+  margin-left: 245px;
+  padding: 30px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 25px;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 27px;
+}
+
+.topbar p {
+  margin: 7px 0 0;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.stat-card,
+.panel {
+  border: 1px solid #263449;
+  border-radius: 13px;
+  background: #111c2e;
+}
+
+.stat-card {
+  padding: 20px;
+}
+
+.stat-card span {
+  display: block;
+  margin-bottom: 12px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.stat-card strong {
+  color: #60a5fa;
+  font-size: 23px;
+}
+
+.panel {
+  margin-bottom: 22px;
+  padding: 23px;
+}
+
+.panel h2 {
+  margin: 0 0 22px;
+  font-size: 19px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.field {
+  min-width: 0;
+}
+
+.field input {
+  margin-top: 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.secondary {
+  background: #334155;
+}
+
+.secondary:hover {
+  background: #475569;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.panel-heading h2 {
+  margin: 0;
+}
+
+.panel-heading input {
+  max-width: 320px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #263449;
+  text-align: left;
+  font-size: 13px;
+}
+
+th {
+  color: #93c5fd;
+  background: #17263c;
+}
+
+td {
+  color: #e2e8f0;
+}
+
+tbody tr:hover {
+  background: #17263c;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 7px;
+}
+
+.action-buttons button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.edit-button {
+  background: #1d4ed8;
+}
+
+.delete-button {
+  background: #991b1b;
+}
+
+.delete-button:hover {
+  background: #b91c1c;
+}
+
+.filter-field {
+  max-width: 280px;
+  margin-bottom: 22px;
+}
+
+.summary-line {
+  margin: 0 0 18px;
+  color: #93c5fd;
+  font-weight: 700;
+}
+
+@media (max-width: 1050px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .app {
+    display: block;
+  }
+
+  .sidebar {
+    position: static;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .brand {
+    padding: 0 5px 15px;
+  }
+
+  .sidebar nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nav-button {
+    min-height: 44px;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .logout-button {
+    margin-top: 12px;
+    text-align: center;
+  }
+
+  .main-content {
+    width: 100%;
+    margin-left: 0;
+    padding: 18px 12px;
+  }
+
+  .topbar h1 {
+    font-size: 23px;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .panel-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .panel-heading input {
+    max-width: none;
+  }
+
+  .stats-grid {
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px;
+  }
+
+  .stat-card strong {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 380px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
