@@ -22,7 +22,7 @@
         <label for="password">Hasło</label>
         <input id="password" type="password" required placeholder="Hasło">
 
-        <button type="submit">Zaloguj się</button>
+        <button type="submit" id="loginButton">Zaloguj się</button>
         <p id="loginMessage" class="message"></p>
       </form>
     </div>
@@ -43,6 +43,7 @@
         <button class="nav-button" data-page="day">Podsumowanie dnia</button>
         <button class="nav-button" data-page="month">Podsumowanie miesiąca</button>
         <button class="nav-button" data-page="year">Podsumowanie roku</button>
+        <button class="nav-button admin-only hidden" data-page="activity">Aktywność użytkowników</button>
       </nav>
 
       <button id="logoutButton" class="logout-button">Wyloguj się</button>
@@ -57,7 +58,9 @@
         </div>
 
         <div class="user-info">
-          <div class="user-avatar"> <span id="userInitial">U</span> </div>
+          <div class="user-avatar">
+            <span id="userInitial">U</span>
+          </div>
           <div class="user-details">
             <strong id="loggedUser">Użytkownik</strong>
             <span id="userRole">Podgląd</span>
@@ -90,7 +93,7 @@
           </div>
         </div>
 
-        <!-- TYLKO ADMINISTRATOR -->
+        <!-- FORMULARZ ADMINISTRATORA -->
         <div class="panel admin-only" id="adminFormPanel">
           <h2 id="formTitle">Dodaj nowe zamówienie</h2>
 
@@ -98,7 +101,6 @@
             <input type="hidden" id="editId">
 
             <div class="form-grid">
-
               <div class="field">
                 <label for="numerZamowienia">Numer zamówienia</label>
                 <input id="numerZamowienia" type="text" required placeholder="np. 123456">
@@ -128,7 +130,6 @@
                 <label for="dataRealizacji">Data realizacji</label>
                 <input id="dataRealizacji" type="date" required>
               </div>
-
             </div>
 
             <div class="form-actions">
@@ -142,7 +143,6 @@
 
         <div class="panel">
           <h2>Ostatnie zamówienia</h2>
-
           <div class="table-wrap">
             <table>
               <thead>
@@ -290,6 +290,61 @@
                 </tr>
               </thead>
               <tbody id="yearOrders"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- AKTYWNOŚĆ UŻYTKOWNIKÓW – TYLKO ADMIN -->
+      <section id="page-activity" class="page admin-only">
+        <div class="stats-grid activity-stats">
+          <div class="stat-card">
+            <span>Użytkownicy online</span>
+            <strong id="onlineCount">0</strong>
+          </div>
+          <div class="stat-card">
+            <span>Wszystkie logowania</span>
+            <strong id="loginCount">0</strong>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Aktywność użytkowników</h2>
+            <span id="activityUpdated" class="muted-text">Oczekiwanie na dane...</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Użytkownik</th>
+                  <th>Status</th>
+                  <th>Ostatnia aktywność</th>
+                </tr>
+              </thead>
+              <tbody id="presenceTable">
+                <tr><td colspan="3">Ładowanie...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Historia logowań</h2>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Użytkownik</th>
+                  <th>Data</th>
+                  <th>Godzina</th>
+                </tr>
+              </thead>
+              <tbody id="loginHistory">
+                <tr><td colspan="3">Ładowanie...</td></tr>
+              </tbody>
             </table>
           </div>
         </div>

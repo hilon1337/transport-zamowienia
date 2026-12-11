@@ -9,15 +9,20 @@ const SUPABASE_KEY = "sb_publishable_icMgyMpsqQjSR06PtvMXIA_vtTK6m2p";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ==========================================
-// UPRAWNIENIA UŻYTKOWNIKÓW
+// UŻYTKOWNICY I UPRAWNIENIA
 // ==========================================
 
 const ADMIN_UID = "0eb59e5b-8cc1-4721-b9a1-d41c21b029ff";
 const VIEWER_UID = "2ed71cd4-fee9-43fe-a29b-1b3480c10cf5";
 
+const ONLINE_LIMIT_MS = 2 * 60 * 1000;
+const HEARTBEAT_INTERVAL_MS = 30 * 1000;
+
 let aktualnyUzytkownik = null;
 let czyAdministrator = false;
 let zamowienia = [];
+let heartbeatTimer = null;
+let activityTimer = null;
 
 const $ = id => document.getElementById(id);
 
@@ -58,22 +63,60 @@ function adresMiasto(z) {
   return z.miasto || "";
 }
 
+function formatujDate(data) {
+  if (!data) return "-";
+
+  return new Date(data).toLocaleDateString("pl-PL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric"
+  });
+}
+
+function formatujGodzine(data) {
+  if (!data) return "-";
+
+  return new Date(data).toLocaleTimeString("pl-PL", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+}
+
+function formatujDateIGodzine(data) {
+  if (!data) return "-";
+
+  return new Date(data).toLocaleString("pl-PL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
 // ==========================================
-// ROZPOZNAWANIE ROLI
+// ROLE I WYGLĄD APLIKACJI
 // ==========================================
 
 function ustawRole(user) {
   aktualnyUzytkownik = user;
   czyAdministrator = user.id === ADMIN_UID;
 
-  if (user.id !== ADMIN_UID && user.id !== VIEWER_UID) {
+  if (
+    user.id !== ADMIN_UID &&
+    user.id !== VIEWER_UID
+  ) {
     alert("To konto nie ma przydzielonego dostępu do aplikacji.");
-    wyloguj();
+    db.auth.signOut();
+    aktualnyUzytkownik = null;
+    czyAdministrator = false;
+    pokazEkranLogowania();
     return false;
   }
 
-  // Informacja o zalogowanej osobie
   const email = user.email || "Użytkownik";
+
   $("loggedUser").textContent = email;
   $("userInitial").textContent = email.charAt(0).toUpperCase();
 
@@ -81,14 +124,14 @@ function ustawRole(user) {
     ? "Administrator"
     : "Tryb podglądu";
 
-  // Ukrywanie formularza i przycisków administratora
+  // Elementy dostępne wyłącznie dla administratora
   document.querySelectorAll(".admin-only").forEach(element => {
     element.classList.toggle("hidden", !czyAdministrator);
   });
 
-  // W trybie podglądu nie ma możliwości edycji formularza
   if (!czyAdministrator) {
     $("adminFormPanel").classList.add("hidden");
+    $("page-activity").classList.remove("active");
   }
 
   return true;
@@ -117,13 +160,203 @@ function komunikat(elementId, tekst, sukces = false) {
 }
 
 // ==========================================
+// HISTORIA LOGOWAŃ
+// ==========================================
+
+async function zapiszLogowanie(user) {
+  const { error } = await db
+    .from("login_history")
+    .insert([{
+      user_id: user.id,
+      email: user.email || ""
+    }]);
+
+  if (error) {
+    console.error("Nie udało się zapisać logowania:", error.message);
+  }
+}
+
+// ==========================================
+// AKTYWNOŚĆ UŻYTKOWNIKA
+// ==========================================
+
+async function zapiszAktywnosc() {
+  if (!aktualnyUzytkownik) return;
+
+  const { error } = await db
+    .from("user_presence")
+    .upsert({
+      user_id: aktualnyUzytkownik.id,
+      email: aktualnyUzytkownik.email || "",
+      last_seen: new Date().toISOString()
+    }, {
+      onConflict: "user_id"
+    });
+
+  if (error) {
+    console.error("Nie udało się zapisać aktywności:", error.message);
+  }
+}
+
+function uruchomMonitorowanie() {
+  zatrzymajMonitorowanie();
+
+  zapiszAktywnosc();
+
+  heartbeatTimer = setInterval(() => {
+    zapiszAktywnosc();
+  }, HEARTBEAT_INTERVAL_MS);
+
+  if (czyAdministrator) {
+    odswiezAktywnoscAdministratora();
+
+    activityTimer = setInterval(() => {
+      if (czyAdministrator) {
+        odswiezAktywnoscAdministratora();
+      }
+    }, HEARTBEAT_INTERVAL_MS);
+  }
+}
+
+function zatrzymajMonitorowanie() {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+
+  if (activityTimer) {
+    clearInterval(activityTimer);
+    activityTimer = null;
+  }
+}
+
+// ==========================================
+// ODCZYT AKTYWNOŚCI – TYLKO ADMIN
+// ==========================================
+
+async function odswiezAktywnoscAdministratora() {
+  if (!czyAdministrator) return;
+
+  await Promise.all([
+    pobierzStatusyUzytkownikow(),
+    pobierzHistorieLogowan()
+  ]);
+
+  $("activityUpdated").textContent =
+    "Odświeżono: " + new Date().toLocaleTimeString("pl-PL", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+}
+
+async function pobierzStatusyUzytkownikow() {
+  if (!czyAdministrator) return;
+
+  const { data, error } = await db
+    .from("user_presence")
+    .select("*")
+    .order("last_seen", { ascending: false });
+
+  if (error) {
+    console.error("Błąd pobierania aktywności:", error.message);
+    $("presenceTable").innerHTML =
+      '<tr><td colspan="3">Nie udało się pobrać aktywności.</td></tr>';
+    return;
+  }
+
+  const lista = data || [];
+  const teraz = Date.now();
+
+  const online = lista.filter(user => {
+    const ostatniaAktywnosc = new Date(user.last_seen).getTime();
+    return teraz - ostatniaAktywnosc <= ONLINE_LIMIT_MS;
+  });
+
+  $("onlineCount").textContent = online.length;
+
+  if (!lista.length) {
+    $("presenceTable").innerHTML =
+      '<tr><td colspan="3">Brak zarejestrowanej aktywności.</td></tr>';
+    return;
+  }
+
+  $("presenceTable").innerHTML = lista.map(user => {
+    const ostatniaAktywnosc = new Date(user.last_seen).getTime();
+    const jestOnline =
+      teraz - ostatniaAktywnosc <= ONLINE_LIMIT_MS;
+
+    const status = jestOnline
+      ? '<span class="status-badge online"><span class="status-dot"></span>Online</span>'
+      : '<span class="status-badge offline"><span class="status-dot"></span>Offline</span>';
+
+    return `
+      <tr>
+        <td>${bezpiecznyTekst(user.email || user.user_id)}</td>
+        <td>${status}</td>
+        <td>${bezpiecznyTekst(formatujDateIGodzine(user.last_seen))}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+// ==========================================
+// HISTORIA LOGOWAŃ – TYLKO ADMIN
+// ==========================================
+
+async function pobierzHistorieLogowan() {
+  if (!czyAdministrator) return;
+
+  const { data, error } = await db
+    .from("login_history")
+    .select("*")
+    .order("logged_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    console.error("Błąd pobierania historii:", error.message);
+    $("loginHistory").innerHTML =
+      '<tr><td colspan="3">Nie udało się pobrać historii.</td></tr>';
+    return;
+  }
+
+  const lista = data || [];
+
+  const { count, error: countError } = await db
+    .from("login_history")
+    .select("*", { count: "exact", head: true });
+
+  if (!countError) {
+    $("loginCount").textContent = count || 0;
+  }
+
+  if (!lista.length) {
+    $("loginHistory").innerHTML =
+      '<tr><td colspan="3">Nie ma jeszcze żadnych logowań.</td></tr>';
+    return;
+  }
+
+  $("loginHistory").innerHTML = lista.map(log => `
+    <tr>
+      <td>${bezpiecznyTekst(log.email || log.user_id)}</td>
+      <td>${bezpiecznyTekst(formatujDate(log.logged_at))}</td>
+      <td>${bezpiecznyTekst(formatujGodzine(log.logged_at))}</td>
+    </tr>
+  `).join("");
+}
+
+// ==========================================
 // LOGOWANIE
 // ==========================================
 
 async function zaloguj(event) {
   event.preventDefault();
 
-  komunikat("loginMessage", "Logowanie...");
+  const loginButton = $("loginButton");
+  loginButton.disabled = true;
+  loginButton.textContent = "Logowanie...";
+
+  komunikat("loginMessage", "Sprawdzanie danych...");
 
   const email = $("email").value.trim();
   const password = $("password").value;
@@ -133,6 +366,9 @@ async function zaloguj(event) {
     password
   });
 
+  loginButton.disabled = false;
+  loginButton.textContent = "Zaloguj się";
+
   if (error) {
     komunikat("loginMessage", "Błąd logowania: " + error.message);
     return;
@@ -141,10 +377,19 @@ async function zaloguj(event) {
   if (!ustawRole(data.user)) return;
 
   pokazEkranAplikacji();
+
+  // Zapisujemy udane logowanie
+  await zapiszLogowanie(data.user);
+
+  // Uruchamiamy sygnały aktywności
+  uruchomMonitorowanie();
+
   await pobierzZamowienia();
 }
 
 async function wyloguj() {
+  zatrzymajMonitorowanie();
+
   const { error } = await db.auth.signOut();
 
   if (error) {
@@ -181,13 +426,12 @@ async function pobierzZamowienia() {
 }
 
 // ==========================================
-// DODAWANIE I EDYCJA
+// DODAWANIE I EDYCJA ZAMÓWIEŃ
 // ==========================================
 
 async function zapiszZamowienie(event) {
   event.preventDefault();
 
-  // Dodatkowe zabezpieczenie po stronie aplikacji
   if (!czyAdministrator || !aktualnyUzytkownik) {
     alert("Nie masz uprawnień do zmiany zamówień.");
     return;
@@ -224,7 +468,7 @@ async function zapiszZamowienie(event) {
     kwota_transportu: transport,
     kwota_wniesienia: wniesienie,
     data_realizacji: dataRealizacji,
-    user_id: aktualnyUzytkownik.id
+    user_id: ADMIN_UID
   };
 
   const przycisk = $("submitOrder");
@@ -237,8 +481,7 @@ async function zapiszZamowienie(event) {
     wynik = await db
       .from("zamowienia")
       .update(dane)
-      .eq("id", id)
-      .eq("user_id", ADMIN_UID);
+      .eq("id", id);
   } else {
     wynik = await db
       .from("zamowienia")
@@ -280,10 +523,7 @@ function wyczyscFormularz() {
 }
 
 function edytujZamowienie(id) {
-  if (!czyAdministrator) {
-    alert("Nie masz uprawnień do edycji.");
-    return;
-  }
+  if (!czyAdministrator) return;
 
   const z = zamowienia.find(item => String(item.id) === String(id));
   if (!z) return;
@@ -305,14 +545,11 @@ function edytujZamowienie(id) {
 }
 
 // ==========================================
-// USUWANIE
+// USUWANIE ZAMÓWIEŃ
 // ==========================================
 
 async function usunZamowienie(id) {
-  if (!czyAdministrator) {
-    alert("Nie masz uprawnień do usuwania.");
-    return;
-  }
+  if (!czyAdministrator) return;
 
   const potwierdzenie = confirm(
     "Czy na pewno chcesz usunąć to zamówienie?"
@@ -333,12 +570,11 @@ async function usunZamowienie(id) {
   await pobierzZamowienia();
 }
 
-// Udostępnienie funkcji przyciskom w tabelach
 window.edytujZamowienie = edytujZamowienie;
 window.usunZamowienie = usunZamowienie;
 
 // ==========================================
-// WYŚWIETLANIE TABEL
+// TABELE ZAMÓWIEŃ
 // ==========================================
 
 function przyciskiAkcji(z) {
@@ -354,7 +590,7 @@ function przyciskiAkcji(z) {
   `;
 }
 
-function wierszZamowienia(z, pokazDate = true, pokazAkcje = false) {
+function wierszZamowienia(z, pokazDate = false, pokazAkcje = false) {
   const transport = Number(z.kwota_transportu || 0);
   const wniesienie = Number(z.kwota_wniesienia || 0);
 
@@ -383,7 +619,6 @@ function wypelnijTabele(
   pokazAkcje = false
 ) {
   const element = $(elementId);
-
   if (!element) return;
 
   if (!lista.length) {
@@ -392,9 +627,7 @@ function wypelnijTabele(
       : 6;
 
     element.innerHTML = `
-      <tr>
-        <td colspan="${kolumny}">Brak zamówień do wyświetlenia.</td>
-      </tr>
+      <tr><td colspan="${kolumny}">Brak zamówień do wyświetlenia.</td></tr>
     `;
     return;
   }
@@ -520,6 +753,10 @@ function odswiezWidoki() {
 // ==========================================
 
 function pokazStrone(nazwa) {
+  if (nazwa === "activity" && !czyAdministrator) {
+    return;
+  }
+
   document.querySelectorAll(".page").forEach(page => {
     page.classList.remove("active");
   });
@@ -542,10 +779,15 @@ function pokazStrone(nazwa) {
     orders: "Wszystkie zamówienia",
     day: "Podsumowanie dnia",
     month: "Podsumowanie miesiąca",
-    year: "Podsumowanie roku"
+    year: "Podsumowanie roku",
+    activity: "Aktywność użytkowników"
   };
 
   $("pageTitle").textContent = tytuly[nazwa] || "Panel";
+
+  if (nazwa === "activity" && czyAdministrator) {
+    odswiezAktywnoscAdministratora();
+  }
 }
 
 // ==========================================
@@ -570,7 +812,7 @@ function szukajZamowien() {
 }
 
 // ==========================================
-// DATY I START
+// DATY
 // ==========================================
 
 function ustawDaty() {
@@ -617,7 +859,7 @@ $("filterYear").addEventListener("input", filtrujWidoki);
 $("searchOrders").addEventListener("input", szukajZamowien);
 
 // ==========================================
-// SPRAWDZENIE SESJI PRZY URUCHOMIENIU
+// START APLIKACJI
 // ==========================================
 
 async function startAplikacji() {
@@ -637,6 +879,10 @@ async function startAplikacji() {
     if (!ustawRole(sesja.user)) return;
 
     pokazEkranAplikacji();
+
+    // Nie zapisujemy ponownie logowania przy zwykłym odświeżeniu strony
+    uruchomMonitorowanie();
+
     await pobierzZamowienia();
   } else {
     pokazEkranLogowania();
