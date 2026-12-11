@@ -9,28 +9,22 @@
 </head>
 <body>
 
-  <!-- LOGOWANIE -->
   <section id="loginScreen" class="login-screen">
     <div class="login-box">
       <h1>TRANSPORT</h1>
       <p>Zaloguj się do panelu zamówień</p>
-
       <form id="loginForm">
         <label for="email">E-mail</label>
         <input id="email" type="email" required placeholder="Adres e-mail">
-
         <label for="password">Hasło</label>
         <input id="password" type="password" required placeholder="Hasło">
-
         <button type="submit" id="loginButton">Zaloguj się</button>
         <p id="loginMessage" class="message"></p>
       </form>
     </div>
   </section>
 
-  <!-- APLIKACJA -->
   <div id="appScreen" class="app hidden">
-
     <aside class="sidebar">
       <div class="brand">
         <h2>TRANSPORT</h2>
@@ -50,7 +44,6 @@
     </aside>
 
     <main class="main-content">
-
       <header class="topbar">
         <div>
           <h1 id="pageTitle">Panel główny</h1>
@@ -58,9 +51,7 @@
         </div>
 
         <div class="user-info">
-          <div class="user-avatar">
-            <span id="userInitial">U</span>
-          </div>
+          <div class="user-avatar"><span id="userInitial">U</span></div>
           <div class="user-details">
             <strong id="loggedUser">Użytkownik</strong>
             <span id="userRole">Podgląd</span>
@@ -68,35 +59,16 @@
         </div>
       </header>
 
-      <!-- PANEL GŁÓWNY -->
       <section id="page-dashboard" class="page active">
-
         <div class="stats-grid">
-          <div class="stat-card">
-            <span>Wszystkie zamówienia</span>
-            <strong id="totalOrders">0</strong>
-          </div>
-
-          <div class="stat-card">
-            <span>Transport</span>
-            <strong id="totalTransport">0,00 zł</strong>
-          </div>
-
-          <div class="stat-card">
-            <span>Wniesienia</span>
-            <strong id="totalCarrying">0,00 zł</strong>
-          </div>
-
-          <div class="stat-card">
-            <span>Łączna kwota</span>
-            <strong id="totalAmount">0,00 zł</strong>
-          </div>
+          <div class="stat-card"><span>Wszystkie zamówienia</span><strong id="totalOrders">0</strong></div>
+          <div class="stat-card"><span>Transport</span><strong id="totalTransport">0,00 zł</strong></div>
+          <div class="stat-card"><span>Wniesienia</span><strong id="totalCarrying">0,00 zł</strong></div>
+          <div class="stat-card"><span>Łączna kwota</span><strong id="totalAmount">0,00 zł</strong></div>
         </div>
 
-        <!-- FORMULARZ ADMINISTRATORA -->
         <div class="panel admin-only" id="adminFormPanel">
           <h2 id="formTitle">Dodaj nowe zamówienie</h2>
-
           <form id="orderForm">
             <input type="hidden" id="editId">
 
@@ -130,13 +102,25 @@
                 <label for="dataRealizacji">Data realizacji</label>
                 <input id="dataRealizacji" type="date" required>
               </div>
+
+              <div class="field full-width">
+                <label>Osoby wykonujące wniesienie (maksymalnie 6)</label>
+                <div class="people-grid">
+                  <input id="osoba1" type="text" maxlength="80" placeholder="Osoba 1">
+                  <input id="osoba2" type="text" maxlength="80" placeholder="Osoba 2">
+                  <input id="osoba3" type="text" maxlength="80" placeholder="Osoba 3">
+                  <input id="osoba4" type="text" maxlength="80" placeholder="Osoba 4">
+                  <input id="osoba5" type="text" maxlength="80" placeholder="Osoba 5">
+                  <input id="osoba6" type="text" maxlength="80" placeholder="Osoba 6">
+                </div>
+                <small class="field-hint">Wpisz osoby, które faktycznie wykonywały wniesienie.</small>
+              </div>
             </div>
 
             <div class="form-actions">
               <button type="submit" id="submitOrder">Dodaj zamówienie</button>
               <button type="button" id="cancelEdit" class="secondary hidden">Anuluj edycję</button>
             </div>
-
             <p id="formMessage" class="message"></p>
           </form>
         </div>
@@ -147,14 +131,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Numer</th>
-                  <th>Ulica</th>
-                  <th>Miasto</th>
-                  <th>Transport</th>
-                  <th>Wniesienie</th>
-                  <th>Razem</th>
-                  <th>Data</th>
-                  <th class="admin-only">Akcje</th>
+                  <th>Numer</th><th>Ulica</th><th>Miasto</th>
+                  <th>Transport</th><th>Wniesienie</th><th>Razem</th>
+                  <th>Data</th><th class="admin-only">Akcje</th>
                 </tr>
               </thead>
               <tbody id="recentOrders"></tbody>
@@ -163,26 +142,19 @@
         </div>
       </section>
 
-      <!-- WSZYSTKIE ZAMÓWIENIA -->
       <section id="page-orders" class="page">
         <div class="panel">
           <div class="panel-heading">
             <h2>Wszystkie zamówienia</h2>
             <input id="searchOrders" type="search" placeholder="Szukaj numeru, ulicy lub miasta...">
           </div>
-
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Numer</th>
-                  <th>Ulica</th>
-                  <th>Miasto</th>
-                  <th>Transport</th>
-                  <th>Wniesienie</th>
-                  <th>Razem</th>
-                  <th>Data</th>
-                  <th class="admin-only">Akcje</th>
+                  <th>Numer</th><th>Ulica</th><th>Miasto</th>
+                  <th>Transport</th><th>Wniesienie</th><th>Razem</th>
+                  <th>Data</th><th class="admin-only">Akcje</th>
                 </tr>
               </thead>
               <tbody id="allOrders"></tbody>
@@ -191,121 +163,78 @@
         </div>
       </section>
 
-      <!-- PODSUMOWANIE DNIA -->
       <section id="page-day" class="page">
         <div class="panel">
           <h2>Podsumowanie dnia</h2>
-
           <div class="field filter-field">
             <label for="filterDay">Wybierz dzień</label>
             <input id="filterDay" type="date">
           </div>
-
           <div id="daySummary" class="summary-line"></div>
-
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                  <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-                </tr>
-              </thead>
+              <thead><tr>
+                <th>Numer</th><th>Ulica</th><th>Miasto</th>
+                <th>Transport</th><th>Wniesienie</th><th>Razem</th>
+              </tr></thead>
               <tbody id="dayOrders"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- PODSUMOWANIE MIESIĄCA -->
       <section id="page-month" class="page">
         <div class="panel">
           <h2>Podsumowanie miesiąca</h2>
-
           <div class="field filter-field">
             <label for="filterMonth">Wybierz miesiąc</label>
             <input id="filterMonth" type="month">
           </div>
-
           <div class="stats-grid">
-            <div class="stat-card">
-              <span>Transport</span>
-              <strong id="monthTransport">0,00 zł</strong>
-            </div>
-            <div class="stat-card">
-              <span>Wniesienia</span>
-              <strong id="monthCarrying">0,00 zł</strong>
-            </div>
-            <div class="stat-card">
-              <span>Razem</span>
-              <strong id="monthTotal">0,00 zł</strong>
-            </div>
+            <div class="stat-card"><span>Transport</span><strong id="monthTransport">0,00 zł</strong></div>
+            <div class="stat-card"><span>Wniesienia</span><strong id="monthCarrying">0,00 zł</strong></div>
+            <div class="stat-card"><span>Razem</span><strong id="monthTotal">0,00 zł</strong></div>
           </div>
-
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                  <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-                </tr>
-              </thead>
+              <thead><tr>
+                <th>Numer</th><th>Ulica</th><th>Miasto</th>
+                <th>Transport</th><th>Wniesienie</th><th>Razem</th>
+              </tr></thead>
               <tbody id="monthOrders"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- PODSUMOWANIE ROKU -->
       <section id="page-year" class="page">
         <div class="panel">
           <h2>Podsumowanie roku</h2>
-
           <div class="field filter-field">
             <label for="filterYear">Wybierz rok</label>
             <input id="filterYear" type="number" min="2000" max="2100">
           </div>
-
           <div class="stats-grid">
-            <div class="stat-card">
-              <span>Transport</span>
-              <strong id="yearTransport">0,00 zł</strong>
-            </div>
-            <div class="stat-card">
-              <span>Wniesienia</span>
-              <strong id="yearCarrying">0,00 zł</strong>
-            </div>
-            <div class="stat-card">
-              <span>Razem</span>
-              <strong id="yearTotal">0,00 zł</strong>
-            </div>
+            <div class="stat-card"><span>Transport</span><strong id="yearTransport">0,00 zł</strong></div>
+            <div class="stat-card"><span>Wniesienia</span><strong id="yearCarrying">0,00 zł</strong></div>
+            <div class="stat-card"><span>Razem</span><strong id="yearTotal">0,00 zł</strong></div>
           </div>
-
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Numer</th><th>Ulica</th><th>Miasto</th>
-                  <th>Transport</th><th>Wniesienie</th><th>Razem</th>
-                </tr>
-              </thead>
+              <thead><tr>
+                <th>Numer</th><th>Ulica</th><th>Miasto</th>
+                <th>Transport</th><th>Wniesienie</th><th>Razem</th>
+              </tr></thead>
               <tbody id="yearOrders"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- AKTYWNOŚĆ UŻYTKOWNIKÓW – TYLKO ADMIN -->
       <section id="page-activity" class="page admin-only">
         <div class="stats-grid activity-stats">
-          <div class="stat-card">
-            <span>Użytkownicy online</span>
-            <strong id="onlineCount">0</strong>
-          </div>
-          <div class="stat-card">
-            <span>Wszystkie logowania</span>
-            <strong id="loginCount">0</strong>
-          </div>
+          <div class="stat-card"><span>Użytkownicy online</span><strong id="onlineCount">0</strong></div>
+          <div class="stat-card"><span>Wszystkie logowania</span><strong id="loginCount">0</strong></div>
         </div>
 
         <div class="panel">
@@ -313,38 +242,20 @@
             <h2>Aktywność użytkowników</h2>
             <span id="activityUpdated" class="muted-text">Oczekiwanie na dane...</span>
           </div>
-
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Użytkownik</th>
-                  <th>Status</th>
-                  <th>Ostatnia aktywność</th>
-                </tr>
-              </thead>
-              <tbody id="presenceTable">
-                <tr><td colspan="3">Ładowanie...</td></tr>
-              </tbody>
+              <thead><tr><th>Użytkownik</th><th>Status</th><th>Ostatnia aktywność</th></tr></thead>
+              <tbody id="presenceTable"><tr><td colspan="3">Ładowanie...</td></tr></tbody>
             </table>
           </div>
         </div>
 
         <div class="panel">
           <h2>Historia logowań</h2>
-
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Użytkownik</th>
-                  <th>Data</th>
-                  <th>Godzina</th>
-                </tr>
-              </thead>
-              <tbody id="loginHistory">
-                <tr><td colspan="3">Ładowanie...</td></tr>
-              </tbody>
+              <thead><tr><th>Użytkownik</th><th>Data</th><th>Godzina</th></tr></thead>
+              <tbody id="loginHistory"><tr><td colspan="3">Ładowanie...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -352,6 +263,9 @@
 
     </main>
   </div>
+
+  <!-- WŁASNE OKIENKO Z OSOBAMI -->
+  <div id="carryingTooltip" class="carrying-tooltip" role="status"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
